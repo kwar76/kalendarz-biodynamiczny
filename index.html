@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalendarz biodynamiczny</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#15140f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Biodynamik">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: spokojny ogrodniczy almanach, rzeczowy i ciepły
+   IDEA: kalendarz siewu Marii Thun liczony na żywo z położenia Księżyca
+   PICTURE: koło zodiaku z nierównymi gwiazdozbiorami w kolorach żywiołów, Księżyc na torze
+   COLOUR and TYPE: biel lub nocna ziemia; brąz korzenia, zieleń liścia, fiolet kwiatu, czerwień owocu; Fraunces + Instrument Sans
+   LAYOUT: koło i dzisiejszy dzień, siatka miesiąca, szczegóły dnia, objaśnienia */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15140f);--ink:light-dark(#1f1d18,#eee9df);--mute:light-dark(#6a655b,#a8a294);--line:light-dark(#e7e3da,#302d26);--card:light-dark(#f7f5f0,#1d1b16);
+--root:light-dark(#8b5a2b,#cf9560);--leaf:light-dark(#2f7d3a,#71c27e);--flower:light-dark(#7650b6,#b8a0ea);--fruit:light-dark(#c13f29,#f27d62);--sun:light-dark(#d39a12,#f2c14e);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.08;margin:0;text-wrap:balance}
+.band{padding:clamp(22px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}.nw{white-space:nowrap}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.wheel{width:100%;max-width:440px;margin:0 auto;display:block;aspect-ratio:1}
+.wheel text{font:600 11.5px "Instrument Sans",sans-serif;fill:#fff}
+.kick{font-size:15px;color:var(--mute);margin:0 0 6px}
+h1{font-size:clamp(32px,5vw,50px)}
+.big{font-family:Fraunces,Georgia,serif;font-size:clamp(38px,6vw,60px);font-weight:650;line-height:1.02;margin:14px 0 6px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:15px}
+.facts li{display:flex;align-items:center;gap:8px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.wheel{max-width:360px}}
+</style>
+<header class="band top">
+  <svg class="wheel" id="wheel" viewBox="0 0 400 400" role="img" aria-label="Położenie Księżyca w gwiazdozbiorach"></svg>
+  <div>
+    <p class="kick">Kalendarz biodynamiczny · metoda Marii Thun</p>
+    <h1 id="hTitle">Kalendarz biodynamiczny</h1>
+    <div class="big" id="hEl">&nbsp;</div>
+    <p id="hSub" class="mute" style="margin:0"></p>
+    <ul class="facts" id="hFacts"></ul>
+  </div>
+</header>
+
+<style>
+.cal{border-top:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+.bar h2{font-size:clamp(26px,3.6vw,34px);margin-right:auto;text-transform:capitalize}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer}
+.btn:hover{border-color:var(--mute)}
+select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{font-size:13px;color:var(--mute);text-align:center;padding-bottom:2px}
+.day{position:relative;border:1px solid transparent;border-radius:12px;min-height:84px;padding:8px 8px 16px;text-align:left;cursor:pointer;background:color-mix(in srgb,var(--c) 13%,var(--bg));display:flex;flex-direction:column;gap:2px;transition:opacity .2s,transform .2s}
+.day:hover{transform:translateY(-1px)}
+.day.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.day.today .n{background:var(--ink);color:var(--bg);border-radius:99px;padding:0 7px}
+.day.dim{opacity:.32}
+.n{font-weight:600;font-size:16px;align-self:flex-start}
+.lab{font-size:13px;color:var(--c);font-weight:600;line-height:1.2}
+.mk{font-size:13px;color:var(--mute);display:flex;gap:5px;align-items:center;line-height:1}
+.mk .x{color:var(--bad);font-weight:700}
+.seg{position:absolute;left:8px;right:8px;bottom:7px;height:5px;border-radius:3px;display:flex;overflow:hidden}
+.seg i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:14px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:6px}.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+.best{margin-top:12px;font-size:15px}
+@media(max-width:600px){.grid{gap:3px}.day{min-height:62px;padding:5px 4px 12px;border-radius:8px}.lab{display:none}.n{font-size:15px}.mk{font-size:11px;gap:2px}.seg{left:4px;right:4px;bottom:5px;height:4px}}
+</style>
+<section class="band cal" aria-label="Miesiąc">
+  <div class="bar">
+    <h2 id="mName"></h2>
+    <button class="btn" id="prev" aria-label="Poprzedni miesiąc">‹</button>
+    <button class="btn" id="tod">Dziś</button>
+    <button class="btn" id="next" aria-label="Następny miesiąc">›</button>
+    <label class="nw" style="display:flex;align-items:center;gap:8px"><span class="mute">Pokaż dni dla</span><select id="plant"></select></label>
+  </div>
+  <div class="grid" id="wd"></div>
+  <div class="grid" id="grid" style="margin-top:6px"></div>
+  <p class="best" id="best"></p>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--root)"></i>Korzeń</span>
+    <span><i class="sw" style="background:var(--leaf)"></i>Liść</span>
+    <span><i class="sw" style="background:var(--flower)"></i>Kwiat</span>
+    <span><i class="sw" style="background:var(--fruit)"></i>Owoc</span>
+    <span>↑ wznoszący · ↓ opadający</span>
+    <span><b style="color:var(--bad)">!</b> czas niekorzystny</span>
+    <span>● nów · ○ pełnia</span>
+  </div>
+</section>
+
+<style>
+.det{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.det h2{font-size:clamp(28px,4vw,40px)}
+.tl{position:relative;height:34px;border-radius:8px;overflow:hidden;display:flex;margin:18px 0 4px}
+.tl i{display:block;height:100%}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.rows{list-style:none;padding:0;margin:16px 0 0}
+.rows li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rows b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.todo{background:var(--card);border-radius:16px;padding:20px 22px}
+.todo h3{font-size:22px;margin-bottom:8px}
+.todo ul{margin:6px 0 14px;padding-left:20px}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin:-4px 0 16px}
+.tb{flex:1;min-height:44px;border:0;border-radius:9px;background:none;cursor:pointer;font-weight:600;color:var(--mute)}
+.tb[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.act{list-style:none;padding:0!important;margin:8px 0 0!important}
+.act li{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15.5px;line-height:1.4}
+.pill{align-self:start;text-align:center;border-radius:99px;padding:3px 6px;font-size:13px;font-weight:600;white-space:nowrap}
+.p2{background:color-mix(in srgb,var(--leaf) 20%,transparent);color:var(--leaf)}.p1{background:color-mix(in srgb,var(--sun) 22%,transparent);color:light-dark(#8a6200,var(--sun))}.p0{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.warn{border-left:4px solid var(--bad);padding:8px 12px;margin:12px 0;background:color-mix(in srgb,var(--bad) 8%,transparent);border-radius:0 8px 8px 0}
+@media(max-width:760px){.det{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band det" id="det" aria-live="polite">
+  <div id="dL"></div>
+  <div class="todo" id="dR"></div>
+</section>
+
+<style>
+.how{border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;font-size:15.5px}
+.how h3{font-size:20px;margin-bottom:6px}.how p{margin:0}
+</style>
+<section class="band how">
+  <div><h3>Cztery rodzaje dni</h3><p>Księżyc przechodzi przez 12 gwiazdozbiorów różnej wielkości. Gwiazdozbiory ognia (Baran, Lew, Strzelec) sprzyjają owocom i nasionom, ziemi (Byk, Panna, Koziorożec) korzeniom, powietrza (Bliźnięta, Waga, Wodnik) kwiatom, a wody (Rak, Skorpion, Ryby) liściom.</p></div>
+  <div><h3>Wznoszący i opadający</h3><p>Gdy Księżyc wspina się coraz wyżej na niebie (od Strzelca do Bliźniąt), soki roślin kierują się ku górze: czas zbiorów i szczepień. Gdy opada, siły idą w korzenie i glebę: czas sadzenia, przesadzania, cięcia i kompostu.</p></div>
+  <div><h3>Czasy niekorzystne</h3><p>Około 6 godzin przed i po węźle Księżyca (przecięciu ekliptyki) oraz perygeum tradycja zaleca wstrzymać siew i sadzenie. To dobry czas na porządki.</p></div>
+  <div><h3>Kuchnia i zdrowie</h3><p>Wskazówki kuchenne i zdrowotne pochodzą z tradycji kalendarzy księżycowych: ubywający Księżyc sprzyja przetworom, oczyszczaniu i trwałości, przybywający wzmacnianiu i wzrostowi. Dni wody (Rak, Skorpion, Ryby) uchodzą za złe do słoików i suszenia. Każdy gwiazdozbiór jest przypisany do innej części ciała.</p></div>
+  <div><h3>Skąd te godziny</h3><p>Wszystko liczy się w przeglądarce z teorii ruchu Księżyca (Meeus), w Twojej strefie czasowej. Granice gwiazdozbiorów są przybliżone, więc godziny zmian mogą różnić się od drukowanych kalendarzy o kilkadziesiąt minut. Biodynamika to tradycja ogrodnicza, nie potwierdzona naukowo metoda.</p></div>
+</section>
+
+<script>
+{
+const R=Math.PI/180,nrm=x=>((x%360)+360)%360,S=x=>Math.sin(x*R),Co=x=>Math.cos(x*R),HR=36e5;
+//ASTRO
+const LT=[[0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],[0,1,0,0,-185116,48888],[0,0,0,2,-114332,-3149],[2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],[2,0,1,0,53322,-170733],[2,-1,0,0,45758,-204586],[0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],[0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],[0,0,1,2,-12528,0],[0,0,1,-2,10980,79661],[4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],[2,1,-1,0,-7888,24208],[2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831],[2,0,2,0,3994,-10445],[4,0,0,0,3861,-11650],[2,0,-3,0,3665,14403],[0,1,-2,0,-2689,-7003],[2,-1,-2,0,2390,10056],[1,0,1,0,-2348,6322],[2,-2,0,0,2236,-9884]];
+const BT=[[0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],[2,0,0,1,32573],[0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200]];
+function pos(t){
+  const T=(t/864e5+2440587.5+69/86400-2451545)/36525;
+  const Lp=218.3164477+481267.88123421*T,D=297.8501921+445267.1114034*T,M=357.5291092+35999.0502909*T,Mp=134.9633964+477198.8675055*T,F=93.272095+483202.0175233*T,E=1-0.002516*T;
+  const A1=119.75+131.849*T,A2=53.09+479264.29*T,A3=313.45+481266.484*T;
+  let l=0,r=0,b=0;
+  for(const [d,m,mp,f,sl,sr] of LT){const e=m?(Math.abs(m)==2?E*E:E):1,a=d*D+m*M+mp*Mp+f*F;l+=sl*e*S(a);r+=sr*e*Co(a)}
+  for(const [d,m,mp,f,sb] of BT){const e=m?E:1;b+=sb*e*S(d*D+m*M+mp*Mp+f*F)}
+  l+=3958*S(A1)+1962*S(Lp-F)+318*S(A2);
+  b+=-2235*S(Lp)+382*S(A3)+175*S(A1-F)+175*S(A1+F)+127*S(Lp-Mp)-115*S(Lp+Mp);
+  const lon=nrm(Lp+l/1e6),lat=b/1e6,dist=385000.56+r/1000;
+  const sun=nrm(280.46646+36000.76983*T+(1.914602-0.004817*T)*S(M)+0.019993*S(2*M)+0.000289*S(3*M));
+  const eps=23.4393-0.013*T,dec=Math.asin(S(lat)*Co(eps)+Co(lat)*S(eps)*S(lon))/R,pr=1.3969713*T;
+  return {lon,lat,dist,dec,sid:nrm(lon-pr),ssid:nrm(sun-pr),el:nrm(lon-sun)};
+}
+const C=[['Baran',29,'fruit'],['Byk',54,'root'],['Bliźnięta',91,'flower'],['Rak',119,'leaf'],['Lew',139,'fruit'],['Panna',175,'root'],['Waga',221,'flower'],['Skorpion',244,'leaf'],['Strzelec',267,'fruit'],['Koziorożec',299,'root'],['Wodnik',327,'flower'],['Ryby',351,'leaf']];
+const ci=s=>{for(let i=11;i>=0;i--)if(s>=C[i][1])return i;return 11};
+//END
+const EL={root:{n:'Dzień korzenia',s:'Korzeń',c:'var(--root)',hex:'#8b5a2b',
+  do:['Siew i sadzenie warzyw korzeniowych, bulw i cebul','Zbiór warzyw korzeniowych do przechowania','Uprawa i spulchnianie gleby, ściółkowanie'],
+  pl:'marchew, buraki, ziemniaki, cebula, czosnek, rzodkiewka, pietruszka, seler, chrzan'},
+ leaf:{n:'Dzień liścia',s:'Liść',c:'var(--leaf)',hex:'#2f7d3a',
+  do:['Siew i sadzenie warzyw liściowych i ziół liściowych','Podlewanie, koszenie trawnika','Pielęgnacja roślin doniczkowych zielonych'],
+  pl:'sałata, szpinak, kapusta, jarmuż, por, seler naciowy, szczypiorek, bazylia, trawnik'},
+ flower:{n:'Dzień kwiatu',s:'Kwiat',c:'var(--flower)',hex:'#7650b6',
+  do:['Siew i sadzenie roślin ozdobnych z kwiatów i cebulek kwiatowych','Ścinanie kwiatów do wazonu, zbiór ziół kwiatowych','Siew brokułu i kalafiora'],
+  pl:'róże, tulipany, słoneczniki, lawenda, rumianek, nagietek, brokuł, kalafior'},
+ fruit:{n:'Dzień owocu',s:'Owoc',c:'var(--fruit)',hex:'#c13f29',
+  do:['Siew i sadzenie roślin owocujących i zbóż','Zbiór owoców i nasion na przechowanie','Szczepienie i pielęgnacja drzew owocowych'],
+  pl:'pomidory, ogórki, papryka, dynia, cukinia, fasola, groch, kukurydza, zboża, truskawki, drzewa owocowe'}};
+const PL=[['Marchew','root'],['Buraki','root'],['Ziemniaki','root'],['Cebula','root'],['Czosnek','root'],['Rzodkiewka','root'],['Pietruszka korzeń','root'],['Seler korzeniowy','root'],['Sałata','leaf'],['Szpinak','leaf'],['Kapusta','leaf'],['Jarmuż','leaf'],['Por','leaf'],['Zioła liściowe','leaf'],['Trawnik','leaf'],['Kwiaty jednoroczne','flower'],['Cebulki kwiatowe','flower'],['Róże','flower'],['Brokuł','flower'],['Kalafior','flower'],['Pomidory','fruit'],['Ogórki','fruit'],['Papryka','fruit'],['Dynia i cukinia','fruit'],['Fasola i groch','fruit'],['Truskawki','fruit'],['Drzewa owocowe','fruit'],['Zboża','fruit']];
+const BODY=['głowa, oczy, zęby','szyja, gardło, uszy, tarczyca','barki, ramiona, dłonie, płuca','klatka piersiowa, żołądek, wątroba','serce, plecy, krążenie','układ trawienny, jelita, trzustka','biodra, nerki, pęcherz','narządy płciowe i moczowe','uda, biodra, żyły','kolana, kości, stawy, skóra','łydki, kostki, żyły','stopy'];
+const mainC=D=>D.segs.reduce((a,g)=>g.b-g.a>a.b-a.a?g:a).c;
+function kitchen(D){
+  const e=C[mainC(D)][2],w=e=='leaf',wane=D.noon.el>=180,f=e=='fruit',fl=e=='flower';
+  return [
+  {id:'przetwory',s:'Przetwory i wekowanie',n:'Przetwory i wekowanie (dżemy, kompoty, słoiki)',st:w?0:wane?2:1,why:w?'dni wody sprzyjają pleśni i psuciu się słoików':wane?(f?'ubywający Księżyc i dzień owocu – najlepszy czas':'ubywający Księżyc: przetwory dłużej się trzymają'):'przybywający Księżyc: można, ale przetwory bywają mniej trwałe'},
+  {id:'kiszenie',s:'Kiszenie',n:'Kiszenie ogórków i kapusty',st:w?0:wane?2:1,why:w?'warzywa łatwiej miękną i pleśnieją':wane?'fermentacja spokojna, warzywa zostają jędrne':'fermentacja szybsza i bardziej burzliwa, pilnuj słoików'},
+  {id:'suszenie',s:'Suszenie',n:'Suszenie ziół, grzybów i owoców',st:w?0:wane&&(f||fl)?2:1,why:w?'produkty trudniej oddają wilgoć':wane&&(f||fl)?'ubywający w dniu ognia lub powietrza – susz zachowuje aromat':'można, ale warunki nie są najlepsze'},
+  {id:'pieczenie',s:'Pieczenie drożdżowe',n:'Pieczenie z drożdżami i na zakwasie',st:wane?1:2,why:wane?'ciasto rośnie wolniej, daj mu więcej czasu':'przybywający Księżyc: ciasto lepiej rośnie'},
+  {id:'mrozenie',s:'Mrożenie i zapasy',n:'Mrożenie i układanie zapasów w spiżarni',st:wane&&!w?2:1,why:wane?(w?'można, ale dni wody nie sprzyjają przechowywaniu':'ubywający Księżyc sprzyja trwałości zapasów'):'lepiej poczekać na ubywający Księżyc'},
+  {id:'nalewki',s:'Nalewki i wino',n:'Nalewki, wino, soki',st:w?0:f?2:1,why:w?'większe ryzyko zmętnienia i pleśni':f?'dzień owocu wydobywa aromat owoców':'można'}];
+}
+const HO=[['strzyzenie','Strzyżenie włosów',D=>[4,5].includes(mainC(D))],['detoks','Oczyszczanie i odchudzanie',D=>D.noon.el>=180],['kuracja','Kuracje wzmacniające',D=>D.noon.el<180]];
+function health(D){
+  const i=mainC(D),wane=D.noon.el>=180,full=Math.abs(D.noon.el-180)<14;
+  const pro=[`Masaż, ćwiczenia i pielęgnacja: ${BODY[i]}`,wane?'Oczyszczanie organizmu, post, początek odchudzania':'Kuracje wzmacniające i odżywcze, maseczki, regeneracja',wane?'Depilacja, usuwanie odcisków i zrogowaceń':'Herbatki ziołowe wzmacniające, odpoczynek'];
+  if(i==4||i==5)pro.push('Strzyżenie włosów – wg tradycji najlepsze dni'+(wane?' (odrastają wolniej)':' (odrastają szybciej)'));
+  const con=[`Planowe zabiegi w obszarze: ${BODY[i]} – tradycja radzi je przesunąć`,wane?'Ciężkie, obfite posiłki wieczorem':'Zaczynanie diety odchudzającej – organizm łatwiej gromadzi'];
+  if(full)con.push('Okolice pełni: wg tradycji zabiegi z krwawieniem (np. usunięcie zęba) lepiej przełożyć; częściej gorszy sen');
+  if(i==3||i==11)con.push('Strzyżenie i farbowanie włosów (wg tradycji słabsza trwałość, łupież)');
+  return {i,pro,con};
+}
+const PH=['Nów','Pierwsza kwadra','Pełnia','Ostatnia kwadra'];
+const $=id=>document.getElementById(id);
+const fT=t=>new Date(t).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+const fD=(t,o)=>new Date(t).toLocaleDateString('pl-PL',o||{weekday:'long',day:'numeric',month:'long'});
+const bis=(a,b,same)=>{for(let k=0;k<24;k++){const m=(a+b)/2;same(m)?a=m:b=m}return (a+b)/2};
+const ext=(a,b,f)=>{for(let k=0;k<40;k++){const m1=a+(b-a)/3,m2=b-(b-a)/3;f(m1)<f(m2)?b=m2:a=m1}return (a+b)/2};
+const cache={};
+function month(y,mo){
+  const key=y+'-'+mo;if(cache[key])return cache[key];
+  const a=new Date(y,mo,1).getTime()-2*864e5,b=new Date(y,mo+1,1).getTime()+2*864e5,P=[],ev=[];
+  for(let t=a;t<=b;t+=HR)P.push(Object.assign({t},pos(t)));
+  for(let i=1;i<P.length;i++){
+    const p=P[i-1],q=P[i],cp=ci(p.sid),cq=ci(q.sid);
+    if(cp!=cq)ev.push({k:'c',i:cq,t:bis(p.t,q.t,x=>ci(pos(x).sid)==cp)});
+    if((p.lat<0)!=(q.lat<0))ev.push({k:'node',up:p.lat<0,t:bis(p.t,q.t,x=>(pos(x).lat<0)==(p.lat<0))});
+    const qa=Math.floor(p.el/90),qb=Math.floor(q.el/90);
+    if(qa!=qb)ev.push({k:'ph',q:qb,t:bis(p.t,q.t,x=>Math.floor(pos(x).el/90)==qa)});
+    if(i<P.length-1){const n=P[i+1];
+      if(q.dist<p.dist&&q.dist<=n.dist)ev.push({k:'peri',t:ext(p.t,n.t,x=>pos(x).dist)});
+      if(q.dist>p.dist&&q.dist>=n.dist)ev.push({k:'apo',t:ext(p.t,n.t,x=>-pos(x).dist)});
+      if(q.dec>p.dec&&q.dec>=n.dec)ev.push({k:'top',t:ext(p.t,n.t,x=>-pos(x).dec)});
+      if(q.dec<p.dec&&q.dec<=n.dec)ev.push({k:'low',t:ext(p.t,n.t,x=>pos(x).dec)});}
+  }
+  ev.sort((x,z)=>x.t-z.t);
+  const bad=ev.filter(e=>e.k=='node'||e.k=='peri').map(e=>({a:e.t-6*HR,b:e.t+6*HR,e}));
+  const N=new Date(y,mo+1,0).getDate(),days=[];
+  for(let d=1;d<=N;d++){
+    const s=new Date(y,mo,d).getTime(),e=new Date(y,mo,d+1).getTime(),len=e-s;
+    let c=ci(pos(s).sid),from=s;const segs=[];
+    for(const v of ev)if(v.k=='c'&&v.t>=s&&v.t<e){segs.push({a:from,b:v.t,c});from=v.t;c=v.i}
+    segs.push({a:from,b:e,c});
+    const tot={};segs.forEach(g=>{const el=C[g.c][2];tot[el]=(tot[el]||0)+(g.b-g.a)/len});
+    const dom=Object.keys(tot).sort((x,z)=>tot[z]-tot[x])[0];
+    const noon=pos(s+12*HR),asc=pos(s+13*HR).dec>noon.dec;
+    days.push({d,s,e,segs,tot,dom,asc,noon,ev:ev.filter(v=>v.t>=s&&v.t<e&&v.k!='c'),bad:bad.filter(w=>w.a<e&&w.b>s)});
+  }
+  return cache[key]={y,mo,days,ev};
+}
+function moonIcon(el,r){
+  const k=Co(el),rx=Math.abs(k)*r,wax=el<180,s1=wax?1:0,s2=wax?(el<90?0:1):(el>270?1:0);
+  return `<svg width="${2*r+2}" height="${2*r+2}" viewBox="${-r-1} ${-r-1} ${2*r+2} ${2*r+2}" aria-hidden="true"><circle r="${r}" fill="var(--line)" stroke="var(--mute)" stroke-width=".8"/><path d="M0 ${-r}A${r} ${r} 0 0 ${s1} 0 ${r}A${rx} ${r} 0 0 ${s2} 0 ${-r}Z" fill="var(--sun)"/></svg>`;
+}
+const illum=el=>Math.round((1-Co(el))/2*100);
+const phaseName=el=>el<10||el>350?'nów':el<170?'Księżyc przybywający':el<=190?'pełnia':'Księżyc ubywający';
+function wheel(t){
+  const p=pos(t),P=(l,r)=>{const th=(180+l)*R;return [200+r*Math.cos(th),200-r*Math.sin(th)]},r1=194,r0=124;
+  let h='';
+  C.forEach((c,i)=>{
+    const s=c[1],e0=C[(i+1)%12][1],e=e0<s?e0+360:e0,lg=e-s>180?1:0,[a,b]=P(s,r1),[cc,d]=P(e,r1),[f,g]=P(e,r0),[hh,j]=P(s,r0);
+    h+=`<path d="M${a} ${b}A${r1} ${r1} 0 ${lg} 0 ${cc} ${d}L${f} ${g}A${r0} ${r0} 0 ${lg} 1 ${hh} ${j}Z" fill="${EL[c[2]].c}" stroke="var(--bg)" stroke-width="2" opacity="${ci(p.sid)==i?1:.72}"/>`;
+    const m=s+(e-s)/2,[x,y]=P(m,(r0+r1)/2);let rot=-(180+m);if(Co(180+m)<0)rot+=180;
+    h+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${rot} ${x} ${y})">${c[0]}</text>`;
+  });
+  const [mx,my]=P(p.sid,104),[sx,sy]=P(p.ssid,72);
+  h+=`<circle cx="200" cy="200" r="116" fill="var(--card)"/><circle cx="200" cy="200" r="104" fill="none" stroke="var(--line)" stroke-dasharray="2 5"/>`;
+  h+=`<line x1="200" y1="200" x2="${mx}" y2="${my}" stroke="var(--mute)" stroke-width="1"/>`;
+  h+=`<circle cx="${sx}" cy="${sy}" r="8" fill="var(--sun)"/><circle cx="${mx}" cy="${my}" r="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><g transform="translate(${mx-12} ${my-12})">${moonIcon(p.el,11)}</g>`;
+  const c=C[ci(p.sid)];
+  h+=`<text x="200" y="192" text-anchor="middle" style="fill:var(--mute);font-weight:500">Księżyc w</text><text x="200" y="216" text-anchor="middle" style="fill:${EL[c[2]].c};font:650 22px Fraunces,serif">${c[0]}</text>`;
+  $('wheel').innerHTML=h;
+  $('wheel').setAttribute('aria-label','Księżyc w gwiazdozbiorze '+c[0]+', '+fT(t));
+}
+let plant='';try{plant=localStorage.getItem('bd-plant')||''}catch(e){}
+const now=new Date();let Y=now.getFullYear(),Mo=now.getMonth(),sel=now.getDate();
+let tab='ogrod';try{tab=localStorage.getItem('bd-tab')||'ogrod'}catch(e){}
+const opt=(v,t)=>`<option value="${v}"${v==plant?' selected':''}>${t}</option>`;
+$('plant').innerHTML='<option value="">wszystkie dni</option>'+['root','leaf','flower','fruit'].map(k=>`<optgroup label="Ogród · ${EL[k].s}">`+PL.filter(p=>p[1]==k).map(p=>opt(p[0],p[0])).join('')+'</optgroup>').join('')
+  +'<optgroup label="Kuchnia">'+kitchen({segs:[{a:0,b:1,c:0}],noon:{el:0}}).map(k=>opt('k:'+k.id,k.s)).join('')+'</optgroup>'
+  +'<optgroup label="Zdrowie">'+HO.map(h=>opt('h:'+h[0],h[1])).join('')+'</optgroup>';
+$('wd').innerHTML=['pon','wt','śr','czw','pt','sob','niedz'].map(d=>`<div class="wd">${d}</div>`).join('');
+const isToday=(y,m,d)=>y==now.getFullYear()&&m==now.getMonth()&&d==now.getDate();
+const plEl=()=>{const p=PL.find(x=>x[0]==plant);return p&&p[1]};
+const good=(D,el)=>(D.tot[el]||0)>=.4&&!D.bad.some(w=>Math.min(w.b,D.e)-Math.max(w.a,D.s)>8*HR);
+const goodFor=D=>{if(!plant)return true;
+  if(plant.startsWith('k:'))return kitchen(D).find(k=>k.id==plant.slice(2)).st==2&&!D.bad.length;
+  if(plant.startsWith('h:'))return HO.find(h=>h[0]==plant.slice(2))[2](D);
+  return good(D,plEl())};
+const selName=()=>plant.startsWith('k:')?kitchen({segs:[{a:0,b:1,c:0}],noon:{el:0}}).find(k=>k.id==plant.slice(2)).s:plant.startsWith('h:')?HO.find(h=>h[0]==plant.slice(2))[1]:plant;
+function render(){
+  const M=month(Y,Mo),first=(new Date(Y,Mo,1).getDay()+6)%7,pe=plant&&!/^[kh]:/.test(plant)?plEl():'';
+  $('mName').textContent=new Date(Y,Mo,1).toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+  let h='<div></div>'.repeat(first);
+  for(const D of M.days){
+    const ph=D.ev.find(e=>e.k=='ph'&&(e.q==0||e.q==2));
+    h+=`<button class="day${D.d==sel?' sel':''}${isToday(Y,Mo,D.d)?' today':''}${plant&&!goodFor(D)?' dim':''}" data-d="${D.d}" style="--c:${EL[D.dom].c}" aria-label="${fD(D.s)}, ${EL[D.dom].n}">
+<span class="n">${D.d}</span><span class="lab">${EL[D.dom].s}</span>
+<span class="mk">${D.asc?'↑':'↓'}${ph?(ph.q==0?'●':'○'):''}${D.bad.length?'<span class="x">!</span>':''}</span>
+<span class="seg">${D.segs.map(g=>`<i style="width:${(g.b-g.a)/(D.e-D.s)*100}%;background:${EL[C[g.c][2]].c}"></i>`).join('')}</span></button>`;
+  }
+  $('grid').innerHTML=h;
+  if(pe){const g=M.days.filter(D=>good(D,pe));
+    $('best').innerHTML=`<b>${plant}</b> (${EL[pe].s.toLowerCase()}): ${g.length?g.map(D=>D.d+(D.asc?'↑':'↓')).join(', '):'brak dobrych dni w tym miesiącu'}. Do siewu i sadzenia wybieraj dni ze strzałką ↓, do zbioru ze strzałką ↑.`;}
+  else if(plant){const g=M.days.filter(goodFor);
+    $('best').innerHTML=`<b>${selName()}</b>, najlepsze dni: ${g.length?g.map(D=>D.d).join(', '):'brak w tym miesiącu'}.`;}
+  else $('best').textContent='Wybierz roślinę albo czynność w kuchni lub dla zdrowia, by zobaczyć najlepsze dni w tym miesiącu.';
+  detail();
+}
+function evText(e){
+  return e.k=='ph'?PH[e.q]:e.k=='node'?(e.up?'Węzeł wstępujący':'Węzeł zstępujący')+' (niekorzystnie)':e.k=='peri'?'Perygeum, Księżyc najbliżej Ziemi (niekorzystnie)':e.k=='apo'?'Apogeum, Księżyc najdalej':e.k=='top'?'Najwyższy punkt, od teraz opadający':'Najniższy punkt, od teraz wznoszący';
+}
+function detail(){
+  const M=month(Y,Mo),D=M.days[sel-1],E=EL[D.dom],tday=isToday(Y,Mo,sel),t=tday?Date.now():D.s+12*HR;
+  wheel(t);
+  const p=tday?pos(t):D.noon;
+  $('hTitle').textContent=tday?'Dziś, '+fD(D.s):fD(D.s,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('hEl').textContent=E.n;$('hEl').style.color=E.c;
+  $('hSub').textContent=D.segs.length>1?D.segs.map(g=>EL[C[g.c][2]].s+' '+fT(Math.max(g.a,D.s))).join(' · '):'Przez całą dobę';
+  $('hFacts').innerHTML=`<li>${moonIcon(p.el,11)}<span>${phaseName(p.el)}, ${illum(p.el)}%</span></li><li><span>${D.asc?'↑ Księżyc wznoszący':'↓ Księżyc opadający'}</span></li>${D.bad.length?'<li style="color:var(--bad)"><b>!</b> czas niekorzystny</li>':''}`;
+  const rows=D.segs.map(g=>`<li><b>${fT(Math.max(g.a,D.s))}</b><span>Księżyc w gwiazdozbiorze <b style="color:${EL[C[g.c][2]].c}">${C[g.c][0]}</b> · ${EL[C[g.c][2]].n.toLowerCase()}</span></li>`)
+    .concat(D.ev.map(e=>`<li><b>${fT(e.t)}</b><span>${evText(e)}</span></li>`));
+  const items=D.segs.map((g,i)=>({t:i?g.a:-1,h:rows[i]})).concat(D.ev.map((e,i)=>({t:e.t,h:rows[D.segs.length+i]}))).sort((a,b)=>a.t-b.t);
+  $('dL').innerHTML=`<p class="kick">${fD(D.s)}</p><h2 style="color:${E.c}">${E.n}</h2>
+<div class="tl">${D.segs.map(g=>`<i title="${C[g.c][0]}" style="width:${(g.b-g.a)/(D.e-D.s)*100}%;background:${EL[C[g.c][2]].c}"></i>`).join('')}</div>
+<div class="ticks"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<ul class="rows">${items.map(i=>i.h).join('')}</ul>`;
+  let w=D.bad.map(b=>`<div class="warn">Niekorzystnie <span class="nw">${fT(b.a)}${b.a<D.s?' (dzień wcześniej)':''}</span> – <span class="nw">${fT(b.b)}${b.b>D.e?' (następnego dnia)':''}</span>. Nie siej i nie sadź w tym czasie.</div>`).join('');
+  const els=Object.keys(D.tot).filter(k=>D.tot[k]>=.2);
+  const tabs=`<div class="tabs" role="tablist">${[['ogrod','Ogród'],['kuchnia','Kuchnia'],['zdrowie','Zdrowie']].map(([k,n])=>`<button role="tab" class="tb" data-t="${k}" aria-selected="${tab==k}">${n}</button>`).join('')}</div>`;
+  const mc=C[mainC(D)];
+  if(tab=='kuchnia'){
+    $('dR').innerHTML=tabs+`<h3>Kuchnia i przetwory</h3><p class="mute" style="margin:0 0 6px;font-size:15px">Księżyc w gwiazdozbiorze ${mc[0]} (${EL[mc[2]].s.toLowerCase()}), ${D.noon.el<180?'przybywający':'ubywający'}.</p>${D.bad.length?'<div class="warn">Czas niekorzystny tego dnia – z ważnymi przetworami lepiej poczekać.</div>':''}
+<ul class="act">${kitchen(D).map(k=>`<li><span class="pill p${k.st}">${['Lepiej nie','Można','Tak'][k.st]}</span><div><b>${k.n}</b><br><span class="mute">${k.why}</span></div></li>`).join('')}</ul>`;
+  }else if(tab=='zdrowie'){
+    const H=health(D);
+    $('dR').innerHTML=tabs+`<h3>Zdrowie i ciało</h3><p class="mute" style="margin:0 0 6px;font-size:15px">Księżyc w gwiazdozbiorze ${mc[0]}: wg tradycji wpływa na obszar <b>${BODY[H.i]}</b>.</p>
+<p style="margin:12px 0 0"><b style="color:var(--leaf)">Korzystnie</b></p><ul>${H.pro.map(x=>`<li>${x}</li>`).join('')}</ul>
+<p style="margin:0"><b style="color:var(--bad)">Lepiej unikać</b></p><ul>${H.con.map(x=>`<li>${x}</li>`).join('')}</ul>
+<p class="mute" style="font-size:14px;margin:0">To wskazówki z tradycji kalendarzy księżycowych, nie porada medyczna. Terminy leczenia i zabiegów ustalaj z lekarzem.</p>`;
+  }else $('dR').innerHTML=tabs+`<h3>Co robić w ogrodzie</h3>${w}
+${els.map(k=>`<p style="margin:10px 0 0"><b style="color:${EL[k].c}">${EL[k].s}</b><span class="mute"> · ${Math.round(D.tot[k]*24)} h</span></p><ul>${EL[k].do.map(x=>`<li>${x}</li>`).join('')}</ul><p class="mute" style="margin:-6px 0 0;font-size:15px">${EL[k].pl}</p>`).join('')}
+<p style="margin:16px 0 0"><b>${D.asc?'↑ Wznoszący':'↓ Opadający'}:</b> ${D.asc?'dobry czas na zbiory części nadziemnych, szczepienie i pobieranie zrazów. Soki płyną ku górze.':'dobry czas na sadzenie, przesadzanie, cięcie drzew i krzewów, nawożenie kompostem i prace w glebie.'}</p>`;
+}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=+b.dataset.d;render();if(innerWidth<760)$('det').scrollIntoView({behavior:'smooth'})});
+const go=n=>{Mo+=n;if(Mo<0){Mo=11;Y--}if(Mo>11){Mo=0;Y++}sel=isToday(Y,Mo,now.getDate())?now.getDate():1;render()};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('tod').onclick=()=>{Y=now.getFullYear();Mo=now.getMonth();sel=now.getDate();render()};
+const setTab=t=>{tab=t;try{localStorage.setItem('bd-tab',t)}catch(x){}};
+$('plant').onchange=e=>{plant=e.target.value;if(plant)setTab(plant.startsWith('k:')?'kuchnia':plant.startsWith('h:')?'zdrowie':'ogrod');try{localStorage.setItem('bd-plant',plant)}catch(x){}render()};
+$('dR').addEventListener('click',e=>{const b=e.target.closest('.tb');if(b){setTab(b.dataset.t);detail()}});
+document.addEventListener('keydown',e=>{if(e.target.tagName=='SELECT')return;const N=month(Y,Mo).days.length;
+  if(e.key=='ArrowRight'){if(sel<N){sel++;render()}else{go(1)}}if(e.key=='ArrowLeft'){if(sel>1){sel--;render()}else{go(-1);sel=month(Y,Mo).days.length;render()}}});
+render();
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
